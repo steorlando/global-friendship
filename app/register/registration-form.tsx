@@ -26,10 +26,10 @@ import type { Catalog, DocumentDraft } from "@/lib/registration/validation";
 import { DocumentFields } from "./document-fields";
 
 type Preferences = {
-  areas: string[];
+  areas?: string[] | null;
   band_role: string | null;
   band_instrument: string | null;
-  social_media_tasks: string[];
+  social_media_tasks?: string[] | null;
   social_media_other: string | null;
 };
 type Profile = {
@@ -161,18 +161,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Staff({ previous }: { previous: Preferences | null }) {
   const { t } = useI18n();
   const [enabled, setEnabled] = useState(false);
-  const [areas, setAreas] = useState(previous?.areas || []);
+  const previousAreas = Array.isArray(previous?.areas) ? previous.areas : [];
+  const previousTasks = Array.isArray(previous?.social_media_tasks)
+    ? previous.social_media_tasks
+    : [];
+  const [areas, setAreas] = useState(previousAreas);
   const [role, setRole] = useState(previous?.band_role);
-  const [other, setOther] = useState(
-    previous?.social_media_tasks.includes("other"),
-  );
+  const [other, setOther] = useState(previousTasks.includes("other"));
   return (
     <Section title={t("participant.staff.title")}>
       {previous && (
         <div className="rounded-lg bg-indigo-50 p-4 text-sm">
           <strong>Budapest 2026</strong>
           <p>
-            {previous.areas
+            {previousAreas
               .map((a) => t("participant.staff.area." + a))
               .join(" · ")}
           </p>
@@ -181,7 +183,7 @@ function Staff({ previous }: { previous: Preferences | null }) {
               previous.band_role &&
                 t("participant.staff.band." + previous.band_role),
               previous.band_instrument,
-              ...previous.social_media_tasks.map((s) =>
+              ...previousTasks.map((s) =>
                 t("participant.staff.social." + s),
               ),
               previous.social_media_other,
@@ -270,7 +272,7 @@ function Staff({ previous }: { previous: Preferences | null }) {
                     type="checkbox"
                     className={tick}
                     value={task}
-                    defaultChecked={previous?.social_media_tasks.includes(task)}
+                    defaultChecked={previousTasks.includes(task)}
                     onChange={(e) => {
                       if (task === "other") setOther(e.target.checked);
                     }}
