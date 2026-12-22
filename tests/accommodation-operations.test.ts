@@ -590,3 +590,19 @@ test("room roster row builder includes group list and capacity", () => {
   assert.equal(rows[0]?.capacity, "4");
   assert.equal(rows[0]?.groups, "Roma Centro; Madrid");
 });
+
+test("an operator staying in a hotel is not missing from the hostel roster", () => {
+  const operator = {
+    id:"op",nome:"Example",cognome:"Test",email:null,gruppo_id:"g",gruppo_label:null,
+    tipo_iscrizione:"Operator - Operatore",alloggio_short:"Provided by organization",
+    alloggio:null,sesso:"Male",data_arrivo:"2027-08-26",data_partenza:"2027-08-30",
+  };
+  const result = buildAccommodationOperationalRosters({
+    participants: [
+      {...operator,preferenza_alloggio_operatore:"Hotel"},
+      {...operator,id:"other",preferenza_alloggio_operatore:"Hostel with group"},
+    ],
+    groups:[{id:"g",name:"Group"}],rooms:[],assignments:[],roomScopes:[],checkIns:[],
+  });
+  assert.equal(result.summary.unassignedEligibleParticipantCount,1);
+});

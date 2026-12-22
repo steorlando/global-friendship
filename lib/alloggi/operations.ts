@@ -1,11 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { alloggioLongToShort } from "../partecipante/constants.ts";
 import {
   loadAccommodationGroups,
+  participantNeedsHostelRoom,
   type AccommodationGroup,
 } from "./group-allocations.ts";
 import {
-  isOrganizationProvidedAccommodation,
   loadAccommodationRooms,
   type AccommodationRoom,
 } from "./inventory.ts";
@@ -28,6 +27,8 @@ type OperationalParticipantRow = {
   gruppo_label: string | null;
   alloggio: string | null;
   alloggio_short: string | null;
+  tipo_iscrizione?: string | null;
+  preferenza_alloggio_operatore?: string | null;
   sesso: string | null;
   eta?: number | null;
   data_arrivo: string | null;
@@ -147,12 +148,6 @@ function normalizeForMatching(value: string | null | undefined): string {
     .toLowerCase();
 }
 
-function getParticipantAccommodationShort(
-  participant: OperationalParticipantRow
-): string | null {
-  return participant.alloggio_short ?? alloggioLongToShort(participant.alloggio);
-}
-
 function buildGroupAliasMap(groups: AccommodationGroup[]): Map<string, string> {
   const aliases = new Map<string, string>();
 
@@ -242,9 +237,7 @@ export function buildAccommodationOperationalRosters(args: {
       .map((room) => [room.id, room] as const)
   );
 
-  const eligibleParticipants = args.participants.filter((participant) =>
-    isOrganizationProvidedAccommodation(getParticipantAccommodationShort(participant))
-  );
+  const eligibleParticipants = args.participants.filter(participantNeedsHostelRoom);
   const participantById = new Map(
     eligibleParticipants
       .map((participant) => {
@@ -489,7 +482,7 @@ export async function loadAccommodationOperationalRosters(
   } = {}
 ): Promise<AccommodationOperationalRosters> {
   const participantFields = [
-    "id,nome,cognome,email,gruppo_id,gruppo_label,alloggio,alloggio_short,sesso,eta,data_arrivo,data_partenza",
+    "id,nome,cognome,email,gruppo_id,gruppo_label,alloggio,alloggio_short,tipo_iscrizione,preferenza_alloggio_operatore,sesso,eta,data_arrivo,data_partenza",
     options.includeMaverickExportFields || options.includeWombatExportFields
       ? "personal_code,nazione,data_nascita"
       : null,

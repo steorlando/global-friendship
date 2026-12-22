@@ -195,7 +195,7 @@ function getParticipantAccommodationShort(row: SummaryParticipantRow): string | 
   return row.alloggio_short ?? alloggioLongToShort(row.alloggio);
 }
 
-function participantNeedsHostelRoom(row: SummaryParticipantRow): boolean {
+export function participantNeedsHostelRoom(row: SummaryParticipantRow): boolean {
   if (!isOrganizationProvidedAccommodation(getParticipantAccommodationShort(row))) {
     return false;
   }

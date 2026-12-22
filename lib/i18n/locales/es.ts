@@ -3,6 +3,7 @@ import en from "./en";
 
 const es: TranslationDictionary = {
   ...en,
+  "accommodation.hotelOverview.sharedBeds": "Las habitaciones compartidas figuran en cada grupo. Cada cama cuenta una sola vez en los totales.",
   "common.loading": "Cargando...",
   "common.errorUnauthorized": "No autorizado.",
   "common.errorForbidden": "Prohibido.",

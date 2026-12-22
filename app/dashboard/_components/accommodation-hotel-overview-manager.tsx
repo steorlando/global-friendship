@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { summarizeBeds, type BedScope } from "@/lib/alloggi/shared-beds";
 import { useI18n } from "@/lib/i18n/provider";
 
 type Hotel = {
@@ -21,6 +22,7 @@ type OverviewRow = {
   assignedBedCount: number;
   unassignedBedCount: number;
   hotelBedCounts: Record<string, number>;
+  bedScopes: BedScope[];
   isRomeGroup: boolean;
 };
 
@@ -100,6 +102,7 @@ function aggregateRomeRows(
     return sortOverviewRows(rows, metricMode);
   }
 
+  const bedScopes = romeRows.flatMap((row) => row.bedScopes);
   const aggregatedRomeRow: OverviewRow = {
     groupId: "__rome__",
     groupName: romeLabel,
@@ -109,16 +112,14 @@ function aggregateRomeRows(
     ),
     unassignedCount: romeRows.reduce((sum, row) => sum + row.unassignedCount, 0),
     hotelCounts: Object.fromEntries(hotels.map((hotel) => [hotel.id, 0])),
-    assignedBedCount: romeRows.reduce((sum, row) => sum + row.assignedBedCount, 0),
-    unassignedBedCount: romeRows.reduce((sum, row) => sum + row.unassignedBedCount, 0),
-    hotelBedCounts: Object.fromEntries(hotels.map((hotel) => [hotel.id, 0])),
+    bedScopes,
+    ...summarizeBeds(bedScopes, hotels),
     isRomeGroup: true,
   };
 
   for (const row of romeRows) {
     for (const hotel of hotels) {
       aggregatedRomeRow.hotelCounts[hotel.id] += row.hotelCounts[hotel.id] ?? 0;
-      aggregatedRomeRow.hotelBedCounts[hotel.id] += row.hotelBedCounts[hotel.id] ?? 0;
     }
   }
 
@@ -130,20 +131,15 @@ function buildFilteredTotals(rows: OverviewRow[], hotels: Hotel[]): OverviewTota
     needsAccommodationCount: 0,
     unassignedCount: 0,
     hotelCounts: Object.fromEntries(hotels.map((hotel) => [hotel.id, 0])),
-    assignedBedCount: 0,
-    unassignedBedCount: 0,
-    hotelBedCounts: Object.fromEntries(hotels.map((hotel) => [hotel.id, 0])),
+    ...summarizeBeds(rows.flatMap((row) => row.bedScopes), hotels),
   };
 
   for (const row of rows) {
     totals.needsAccommodationCount += row.needsAccommodationCount;
     totals.unassignedCount += row.unassignedCount;
-    totals.assignedBedCount += row.assignedBedCount;
-    totals.unassignedBedCount += row.unassignedBedCount;
 
     for (const hotel of hotels) {
       totals.hotelCounts[hotel.id] += row.hotelCounts[hotel.id] ?? 0;
-      totals.hotelBedCounts[hotel.id] += row.hotelBedCounts[hotel.id] ?? 0;
     }
   }
 
@@ -284,6 +280,9 @@ export function AccommodationHotelOverviewManager() {
 
   return (
     <div className="space-y-6">
+      {metricMode === "beds" && (
+        <p className="text-sm text-slate-600">{t("accommodation.hotelOverview.sharedBeds")}</p>
+      )}
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">

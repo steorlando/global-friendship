@@ -205,3 +205,22 @@ test("buildAccommodationHotelOverview excludes hotel operators from uncovered ho
   assert.equal(overview.rows[0]?.unassignedBedCount, 0);
   assert.equal(overview.totals.unassignedBedCount, 0);
 });
+
+test("a shared room is counted once in totals, including when both groups need all its beds", () => {
+  const overview = buildAccommodationHotelOverview({
+    groups: [{id:"g1",name:"Acilia"},{id:"g2",name:"Garbatella"}],
+    hotels: [{id:"h",name:"Test",address:null,googleMapsUrl:null,createdAt:"",roomCount:1}],
+    rooms: [{id:"room",albergo_id:"h",capienza:3}],
+    participants: [0,1,2,3].map((n) => ({
+      id:String(n), gruppo_id:n<2?"g1":"g2", gruppo_label:null, citta:"Roma",
+      alloggio_short:"Provided by organization",alloggio:null,
+    })),
+    roomAllocations: ["g1","g2"].map((gruppo_id) => ({gruppo_id,stanza_id:"room"})),
+    assignments: [],
+  });
+  assert.equal(overview.rows[0].assignedBedCount,3);
+  assert.equal(overview.rows[1].assignedBedCount,3);
+  assert.equal(overview.totals.assignedBedCount,3);
+  assert.equal(overview.totals.hotelBedCounts.h,3);
+  assert.equal(overview.totals.unassignedBedCount,1);
+});

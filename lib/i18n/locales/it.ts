@@ -3,6 +3,7 @@ import en from "./en";
 
 const it: TranslationDictionary = {
   ...en,
+  "accommodation.hotelOverview.sharedBeds": "Le stanze condivise compaiono per ciascun gruppo. Nei totali ogni letto viene contato una sola volta.",
   "common.loading": "Caricamento...",
   "common.loadingParticipants": "Caricamento partecipanti...",
   "common.loadingParticipantData": "Caricamento dati partecipante...",

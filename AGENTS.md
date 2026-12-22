@@ -302,7 +302,8 @@ Alloggi/Manager/Admin and Capogruppo:
   cross-group assignment automatically adds the participant group to the room scope so the
   database foreign key and later capogruppo visibility remain consistent. The `alloggi` and
   `capogruppo` roles remain group-scoped. Every role still enforces valid stay dates, capacity,
-  gender policy, and hostel eligibility. An arrival before a room's `available_from` or a departure
+  and hostel eligibility. Room gender labels are informational for placement, as in
+  commit 77a8e0e. An arrival before a room's `available_from` or a departure
   after its exclusive `available_to` is allowed but produces a persistent amber warning in the room
   cell and on the affected occupant. The room warning shows the earliest start and latest check-out
   date to which availability must be extended. Capogruppo users manage only their own participants
@@ -310,6 +311,10 @@ Alloggi/Manager/Admin and Capogruppo:
   seeing every active occupant of those rooms, including external read-only occupants.
 - both capogruppo and alloggi assignment APIs reject new hostel-room assignments for hotel
   operators and autonomous participants, while still allowing an obsolete assignment to be removed.
+- Hotel overview and its filtered and Rome totals use `lib/alloggi/shared-beds.ts`.
+  Each shared room contributes capacity once to the total. Group scope determines
+  which beds can cover each group's needs. This calculation never moves occupants.
+  Operational hostel rosters use the same eligibility rule as group allocations.
 - the desktop workspace keeps group, hostel, room-availability, internal-code, and participant
   search filters. On the Capogruppo route they operate only on the groups, rooms, and participants
   returned by the capogruppo-scoped API.

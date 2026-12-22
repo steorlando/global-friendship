@@ -1,3 +1,4 @@
+import { summarizeBeds, type BedScope } from "./shared-beds.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   alloggioLongToShort,
@@ -90,6 +91,7 @@ export type AccommodationHotelOverviewRow = {
   assignedBedCount: number;
   unassignedBedCount: number;
   hotelBedCounts: Record<string, number>;
+  bedScopes: BedScope[];
   isRomeGroup: boolean;
 };
 
@@ -217,14 +219,10 @@ export function buildAccommodationHotelOverview(args: {
     const hotelCounts: Record<string, number> = Object.fromEntries(
       args.hotels.map((hotel) => [hotel.id, 0])
     );
-    const hotelBedCounts: Record<string, number> = Object.fromEntries(
-      args.hotels.map((hotel) => [hotel.id, 0])
-    );
-
+    const scopedRooms: BedScope["rooms"] = [];
     let needsAccommodationCount = 0;
     let hostelBedNeedCount = 0;
     let unassignedCount = 0;
-    let assignedBedCount = 0;
     let hasRomeParticipant = false;
     let hasNonRomeParticipant = false;
 
@@ -233,12 +231,11 @@ export function buildAccommodationHotelOverview(args: {
       const roomId = String(allocation.stanza_id ?? "").trim();
       const hotelId = roomHotelByRoomId.get(roomId);
       const capacity = roomCapacityByRoomId.get(roomId) ?? 0;
-      if (allocationGroupId !== group.id || !hotelId || !(hotelId in hotelBedCounts)) {
+      if (allocationGroupId !== group.id || !hotelId || !(hotelId in hotelCounts)) {
         continue;
       }
 
-      hotelBedCounts[hotelId] += capacity;
-      assignedBedCount += capacity;
+      scopedRooms.push({ id: roomId, hotelId, capacity });
     }
 
     for (const participant of args.participants) {
@@ -266,15 +263,15 @@ export function buildAccommodationHotelOverview(args: {
       }
     }
 
+    const bedScopes = [{ need: hostelBedNeedCount, rooms: scopedRooms }];
     return {
       groupId: group.id,
       groupName: group.name,
       needsAccommodationCount,
       unassignedCount,
       hotelCounts,
-      assignedBedCount,
-      unassignedBedCount: Math.max(hostelBedNeedCount - assignedBedCount, 0),
-      hotelBedCounts,
+      bedScopes,
+      ...summarizeBeds(bedScopes, args.hotels),
       isRomeGroup: hasRomeParticipant && !hasNonRomeParticipant,
     };
   });
@@ -286,15 +283,12 @@ export function buildAccommodationHotelOverview(args: {
     ),
     unassignedCount: rows.reduce((sum, row) => sum + row.unassignedCount, 0),
     hotelCounts: Object.fromEntries(args.hotels.map((hotel) => [hotel.id, 0])),
-    assignedBedCount: rows.reduce((sum, row) => sum + row.assignedBedCount, 0),
-    unassignedBedCount: rows.reduce((sum, row) => sum + row.unassignedBedCount, 0),
-    hotelBedCounts: Object.fromEntries(args.hotels.map((hotel) => [hotel.id, 0])),
+    ...summarizeBeds(rows.flatMap((row) => row.bedScopes), args.hotels),
   };
 
   for (const row of rows) {
     for (const hotel of args.hotels) {
       totals.hotelCounts[hotel.id] += row.hotelCounts[hotel.id] ?? 0;
-      totals.hotelBedCounts[hotel.id] += row.hotelBedCounts[hotel.id] ?? 0;
     }
   }
 

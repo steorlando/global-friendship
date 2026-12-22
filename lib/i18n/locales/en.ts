@@ -3,6 +3,7 @@ import type { TranslationDictionary } from "../types";
 const en: TranslationDictionary = {
   "app.title": "Global Friendship",
   "app.description": "Global Friendship registration platform",
+  "accommodation.hotelOverview.sharedBeds": "Shared rooms appear under each group. Each bed counts only once in the totals.",
   "common.loading": "Loading...",
   "common.loadingParticipants": "Loading participants...",
   "common.loadingParticipantData": "Loading participant data...",
