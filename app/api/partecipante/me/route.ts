@@ -5,6 +5,7 @@ import { getGmailSenderAddress, sendGmailTextEmail } from "@/lib/email/gmail";
 import { computeParticipantCalculatedFields } from "@/lib/tally/calculated-fields";
 import { loadEventRuntimeSettings } from "@/lib/event/settings";
 import { loadParticipantStaffAvailability } from "@/lib/partecipante/staff-availability-server";
+import { previousStaffDraft } from "@/lib/partecipante/staff-availability";
 import {
   alloggioLongToShort,
   ALLOGGIO_OPTIONS,
@@ -367,11 +368,7 @@ export async function GET(req: Request) {
     const {data: stored} = await createSupabaseServiceClient().from("people")
       .select("staff_preferences,partecipanti!inner(id)").eq("email",auth.email)
       .eq("partecipanti.id",participant.id).maybeSingle();
-    const previous = stored?.staff_preferences;
-    if (previous) staffAvailability = {
-      areas: previous.areas, bandRole: previous.band_role, bandInstrument: previous.band_instrument,
-      socialMediaTasks: previous.social_media_tasks, socialMediaOther: previous.social_media_other, updatedAt:null,
-    };
+    staffAvailability = previousStaffDraft(stored?.staff_preferences);
   }
   const canManageHostCityFields = canManageHostCityFieldsForParticipant(
     participant,

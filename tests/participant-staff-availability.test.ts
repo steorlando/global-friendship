@@ -1,7 +1,17 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { normalizeParticipantStaffAvailabilityInput } from "../lib/partecipante/staff-availability.ts";
+import { normalizeParticipantStaffAvailabilityInput, previousStaffDraft } from "../lib/partecipante/staff-availability.ts";
+
+test("returning choir members can open an incomplete draft without confirming it", () => {
+  const draft = previousStaffDraft({ areas: ["choir"] });
+  assert.deepEqual(draft?.areas, ["choir"]);
+  assert.deepEqual(draft?.socialMediaTasks, []);
+  assert.equal(draft?.updatedAt, null);
+  assert.equal(previousStaffDraft({}), null);
+  assert.equal(previousStaffDraft(null), null);
+  assert.deepEqual(previousStaffDraft({ areas: ["social_media"], social_media_tasks: ["capture"] })?.socialMediaTasks, ["capture"]);
+});
 
 test("normalizes a multi-area staff availability response", () => {
   const result = normalizeParticipantStaffAvailabilityInput({

@@ -53,6 +53,23 @@ function normalizeEnumArray<T extends string>(
   return [...new Set(normalized)] as T[];
 }
 
+// Archived choices can be partial. They remain a draft until explicitly saved.
+export function previousStaffDraft(value: unknown): ParticipantStaffAvailability | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const areas = normalizeEnumArray<StaffArea>(record.areas, staffAreaSet);
+  if (!areas?.length) return null;
+  const role = normalizeString(record.band_role, 30);
+  return {
+    areas,
+    bandRole: role && bandRoleSet.has(role) ? role as BandRole : null,
+    bandInstrument: normalizeString(record.band_instrument, 120),
+    socialMediaTasks: normalizeEnumArray<SocialMediaTask>(record.social_media_tasks, socialMediaTaskSet) ?? [],
+    socialMediaOther: normalizeString(record.social_media_other, 400),
+    updatedAt: null,
+  };
+}
+
 export function normalizeParticipantStaffAvailabilityInput(
   value: unknown
 ): ValidationResult {
