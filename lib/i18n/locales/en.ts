@@ -1054,7 +1054,7 @@ const en: TranslationDictionary = {
   "accommodation.rosters.filters.allHotels": "All hotels",
   "accommodation.rosters.filters.allRooms": "All rooms",
   "accommodation.rosters.filters.filteredCount": "Showing {shown} of {total}",
-  "accommodation.rosters.note.unassigned": "{count} eligible participant(s) are still unassigned and therefore not included in these rosters.",
+  "accommodation.rosters.note.unassigned": "People awaiting a room and excluded from these rosters ({count})",
   "accommodation.rosters.pdf.generatedAt": "Generated at",
   "accommodation.rosters.common.hotel": "Hotel",
   "accommodation.rosters.common.room": "Internal ID Number",

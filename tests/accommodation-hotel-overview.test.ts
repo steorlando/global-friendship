@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { buildAccommodationHotelOverview } from "../lib/alloggi/hotel-overview.ts";
+import { summarizeBeds } from "../lib/alloggi/shared-beds.ts";
 
 test("buildAccommodationHotelOverview counts unassigned and hotel allocations by group", () => {
   const overview = buildAccommodationHotelOverview({
@@ -208,19 +209,60 @@ test("buildAccommodationHotelOverview excludes hotel operators from uncovered ho
 
 test("a shared room is counted once in totals, including when both groups need all its beds", () => {
   const overview = buildAccommodationHotelOverview({
-    groups: [{id:"g1",name:"Acilia"},{id:"g2",name:"Garbatella"}],
-    hotels: [{id:"h",name:"Test",address:null,googleMapsUrl:null,createdAt:"",roomCount:1}],
-    rooms: [{id:"room",albergo_id:"h",capienza:3}],
-    participants: [0,1,2,3].map((n) => ({
-      id:String(n), gruppo_id:n<2?"g1":"g2", gruppo_label:null, citta:"Roma",
-      alloggio_short:"Provided by organization",alloggio:null,
+    groups: [
+      { id: "g1", name: "Acilia" },
+      { id: "g2", name: "Garbatella" },
+    ],
+    hotels: [
+      {
+        id: "h",
+        name: "Test",
+        address: null,
+        googleMapsUrl: null,
+        createdAt: "",
+        roomCount: 1,
+      },
+    ],
+    rooms: [{ id: "room", albergo_id: "h", capienza: 3 }],
+    participants: [0, 1, 2, 3].map((n) => ({
+      id: String(n),
+      gruppo_id: n < 2 ? "g1" : "g2",
+      gruppo_label: null,
+      citta: "Roma",
+      alloggio_short: "Provided by organization",
+      alloggio: null,
     })),
-    roomAllocations: ["g1","g2"].map((gruppo_id) => ({gruppo_id,stanza_id:"room"})),
+    roomAllocations: ["g1", "g2"].map((gruppo_id) => ({
+      gruppo_id,
+      stanza_id: "room",
+    })),
     assignments: [],
   });
-  assert.equal(overview.rows[0].assignedBedCount,3);
-  assert.equal(overview.rows[1].assignedBedCount,3);
-  assert.equal(overview.totals.assignedBedCount,3);
-  assert.equal(overview.totals.hotelBedCounts.h,3);
-  assert.equal(overview.totals.unassignedBedCount,1);
+  assert.equal(overview.rows[0].assignedBedCount, 3);
+  assert.equal(overview.rows[1].assignedBedCount, 3);
+  assert.equal(overview.totals.assignedBedCount, 3);
+  assert.equal(overview.totals.hotelBedCounts.h, 3);
+  assert.equal(overview.totals.unassignedBedCount, 1);
+});
+
+test("shared beds can cover a restricted group even when counted after a flexible group", () => {
+  const shared = { id: "shared", hotelId: "h1", capacity: 2 };
+  const dedicated = { id: "dedicated", hotelId: "h2", capacity: 2 };
+  const hotels = [{ id: "h1" }, { id: "h2" }];
+  const flexible = { need: 2, rooms: [shared, dedicated] };
+  const restricted = { need: 2, rooms: [shared] };
+  const summary = summarizeBeds([flexible, restricted], hotels);
+  assert.deepEqual(summary, {
+    assignedBedCount: 4,
+    unassignedBedCount: 0,
+    hotelBedCounts: { h1: 2, h2: 2 },
+  });
+  assert.deepEqual(summarizeBeds([restricted, flexible], hotels), summary);
+
+  // The spare dedicated bed cannot cover a third person in the restricted group.
+  const limited = summarizeBeds(
+    [{ ...flexible, need: 1 }, { ...restricted, need: 3 }],
+    hotels
+  );
+  assert.equal(limited.unassignedBedCount, 1);
 });
