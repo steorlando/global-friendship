@@ -81,6 +81,11 @@ Important:
   personal navigation. `lib/auth/roles.ts` defines sections. Active registrations
   determine participation, while staff permissions come from verified account profiles.
   A single account can have multiple roles and multiple distinct people.
+- The signed-out home defaults to Madrid registration. Choosing registration
+  goes to `/register` even for staff. The secondary personal-area action goes
+  to `/access`. Both password and Google use `entryDestination` from
+  `lib/auth/post-login.ts`. A short-lived `gf_entry` cookie carries only this
+  choice across the Google redirect. It never grants any role.
 - `middleware.ts` checks dashboard permissions. Each API must also enforce its scope.
   Always match normalized email by equality, since LIKE interprets underscores.
 

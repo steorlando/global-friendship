@@ -16,9 +16,11 @@ type SiteHeaderProps = {
 export function SiteHeader({ userEmail }: SiteHeaderProps) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const isLogin = pathname === "/login";
 
-
-  const [resolvedEmail, setResolvedEmail] = useState<string | null>(userEmail ?? null);
+  const [resolvedEmail, setResolvedEmail] = useState<string | null>(
+    userEmail ?? null,
+  );
   const roleFromPath: AppRole | null = (() => {
     if (!pathname?.startsWith("/dashboard/")) return null;
     if (pathname.startsWith("/dashboard/admin")) return "admin";
@@ -60,13 +62,23 @@ export function SiteHeader({ userEmail }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4 sm:gap-6">
+        <div
+          className={
+            isLogin
+              ? "flex items-center gap-2 sm:gap-6"
+              : "flex items-center gap-4 sm:gap-6"
+          }
+        >
           <Image
             src="/logo_santegidio.png"
             alt={t("header.logo1Alt")}
             width={184}
             height={56}
-            className="h-9 w-auto object-contain sm:h-10"
+            className={
+              isLogin
+                ? "h-7 w-auto object-contain sm:h-10"
+                : "h-9 w-auto object-contain sm:h-10"
+            }
             priority
           />
           <Image
@@ -74,7 +86,11 @@ export function SiteHeader({ userEmail }: SiteHeaderProps) {
             alt={t("header.logo2Alt")}
             width={152}
             height={56}
-            className="h-9 w-auto object-contain sm:h-10"
+            className={
+              isLogin
+                ? "h-7 w-auto object-contain sm:h-10"
+                : "h-9 w-auto object-contain sm:h-10"
+            }
             priority
           />
         </div>
@@ -85,11 +101,16 @@ export function SiteHeader({ userEmail }: SiteHeaderProps) {
 
         <div className="ml-auto flex items-center gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">Language</span>
+            <span className="hidden text-xs font-medium text-slate-500 sm:inline">
+              {t("language.selector")}
+            </span>
             <LanguageSelector />
           </div>
           {resolvedEmail && <LogoutButton />}
-          <div hidden={!resolvedEmail} className="max-w-44 text-left text-[10px] italic leading-tight text-slate-400 sm:max-w-64 sm:text-xs">
+          <div
+            hidden={!resolvedEmail}
+            className="max-w-44 text-left text-[10px] italic leading-tight text-slate-400 sm:max-w-64 sm:text-xs"
+          >
             <div className="truncate" title={resolvedEmail ?? ""}>
               {resolvedEmail ?? "-"}
             </div>

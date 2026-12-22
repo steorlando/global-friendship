@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { finishGoogleSignIn } from "../lib/auth/google-callback.ts";
+import { entryDestination } from "../lib/auth/post-login.ts";
 import {
   readDocument,
   readRegistration,
@@ -25,6 +26,15 @@ const catalog = {
     { group_id: "retired", label: "Retired", enabled: false },
   ],
 };
+
+test("the homepage keeps event registration distinct from existing account access", () => {
+  assert.equal(entryDestination("register"), "/register");
+  assert.equal(entryDestination("access"), "/access");
+  assert.equal(entryDestination("tours"), "/dashboard/partecipante/tours");
+  for (const other of [undefined, "/dashboard/admin", "https://example.org"]) {
+    assert.equal(entryDestination(other), "/access");
+  }
+});
 
 test("Google returns to the portal and only the Supabase code reaches PKCE", async () => {
   const origin = "https://portal.globalfriendship.eu";
