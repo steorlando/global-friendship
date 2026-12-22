@@ -63,8 +63,15 @@ Important:
   passwords. Routine access uses signInWithPassword or Google through PKCE and
   `/auth/callback` (authorization code only). No role is chosen before login.
 - The Google button follows Supabase Auth settings. Configure the self-hosted Google
-  provider with the public Supabase /auth/v1/callback as Google's redirect URI,
-  and allow https://portal.globalfriendship.eu/auth/callback on Auth.
+  provider and the Google web client with the same redirect URI,
+  https://portal.globalfriendship.eu/auth/google/callback. This public route
+  sends only the Google code and state to GoTrue /auth/v1/callback, then
+  redirects to the allowed https://portal.globalfriendship.eu/auth/callback
+  with the Supabase PKCE code. Keep the two callbacks distinct.
+- The dedicated Kong gateway returns 410 for public Auth paths for magiclink,
+  otp, verify, recover, resend and signup. Password setup and recovery use the
+  portal account API and server-side Auth admin calls. Keep these rules and
+  the private Auth env_file when updating the self-hosted stack.
 - The dedicated Google Cloud project is `global-friendship-518521`. Only openid,
   userinfo.email and userinfo.profile are needed. Keep client credentials on
   the dedicated Supabase Auth host. The public portal describes the meeting

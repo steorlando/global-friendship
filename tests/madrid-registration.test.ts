@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
+import { finishGoogleSignIn } from "../lib/auth/google-callback.ts";
 import {
   readDocument,
   readRegistration,
@@ -24,6 +25,44 @@ const catalog = {
     { group_id: "retired", label: "Retired", enabled: false },
   ],
 };
+
+test("Google returns to the portal and only the Supabase code reaches PKCE", async () => {
+  const origin = "https://portal.globalfriendship.eu";
+  const response = await finishGoogleSignIn(
+    new Request(origin + "/auth/google/callback?code=a%2Bb&state=s&extra=ignore"),
+    "https://auth.example.org",
+    async (url, options) => {
+      assert.equal(String(url), "https://auth.example.org/auth/v1/callback?state=s&code=a%2Bb");
+      assert.equal(options?.redirect, "manual");
+      assert.equal(options?.cache, "no-store");
+      return Response.redirect(origin + "/auth/callback?code=pkce&extra=ignore#other");
+    },
+  );
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), origin + "/auth/callback?code=pkce");
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+});
+
+test("cancelled or invalid Google sign-ins return to login without sending a code elsewhere", async () => {
+  const origin = "https://portal.globalfriendship.eu";
+  const request = (query: string) => new Request(origin + "/auth/google/callback?" + query);
+  const backend = "https://auth.example.org";
+  const failed = origin + "/login?error=oauth";
+  for (const bad of ["error=access_denied&state=s", "code=a", "code=a&code=b&state=s"]) {
+    let sent = false;
+    const response = await finishGoogleSignIn(request(bad), backend, async () => {
+      sent = true;
+      return new Response();
+    });
+    assert.equal(sent, false);
+    assert.equal(response.headers.get("location"), failed);
+  }
+  for (const location of ["https://elsewhere.example/auth/callback?code=c", origin + "/auth/callback?error=failed", origin + "/login?code=bad"]) {
+    const response = await finishGoogleSignIn(request("state=s&code=ok"), backend, async () => Response.redirect(location));
+    assert.equal(response.headers.get("location"), failed);
+  }
+});
 
 function input(values: Record<string, string> = {}) {
   const data = new FormData();
