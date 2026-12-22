@@ -92,7 +92,7 @@ export async function POST(req: Request) {
     .select(
       "id,email,nome,cognome,gruppo_id,gruppo_label,tally_submission_id,submitted_at_tally"
     )
-    .ilike("email", userEmail);
+    .eq("email", userEmail);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

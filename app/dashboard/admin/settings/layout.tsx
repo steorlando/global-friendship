@@ -1,12 +1,19 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/provider";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function AdminSettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const tabs = [
+    {
+      href: "/dashboard/admin/settings/registration",
+      label: t("registration.catalog"),
+      isActive: pathname === "/dashboard/admin/settings/registration",
+    },
     {
       href: "/dashboard/admin/settings/event",
       label: "Event informations",

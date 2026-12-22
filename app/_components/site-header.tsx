@@ -2,23 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/app/_components/logout-button";
 import { LanguageSelector } from "@/app/_components/language-selector";
-import { isAppRole, type AppRole } from "@/lib/auth/roles";
+import { type AppRole } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type SiteHeaderProps = {
   userEmail?: string | null;
-  requestedRole?: string | null;
 };
 
-export function SiteHeader({ userEmail, requestedRole }: SiteHeaderProps) {
+export function SiteHeader({ userEmail }: SiteHeaderProps) {
   const { t } = useI18n();
   const pathname = usePathname();
-  const initialRole = isAppRole(requestedRole) ? requestedRole : null;
+
 
   const [resolvedEmail, setResolvedEmail] = useState<string | null>(userEmail ?? null);
   const roleFromPath: AppRole | null = (() => {
@@ -32,12 +30,7 @@ export function SiteHeader({ userEmail, requestedRole }: SiteHeaderProps) {
     if (pathname.startsWith("/dashboard/tour-manager")) return "tour_manager";
     return null;
   })();
-  const resolvedRole = resolvedEmail ? initialRole ?? roleFromPath : null;
-  const showAdminBackLink =
-    resolvedRole === "admin" && pathname?.startsWith("/dashboard/alloggi");
-  const showManagerBackLink =
-    resolvedRole === "manager" && pathname?.startsWith("/dashboard/alloggi");
-
+  const resolvedRole = resolvedEmail ? roleFromPath : null;
   useEffect(() => {
     let active = true;
     try {
@@ -91,28 +84,12 @@ export function SiteHeader({ userEmail, requestedRole }: SiteHeaderProps) {
         </h1>
 
         <div className="ml-auto flex items-center gap-2">
-          {showAdminBackLink ? (
-            <Link
-              href="/dashboard/admin"
-              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
-            >
-              {t("dashboard.accommodation.backToAdmin")}
-            </Link>
-          ) : null}
-          {showManagerBackLink ? (
-            <Link
-              href="/dashboard/manager"
-              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
-            >
-              {t("dashboard.accommodation.backToManager")}
-            </Link>
-          ) : null}
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-slate-500">Language</span>
             <LanguageSelector />
           </div>
-          <LogoutButton />
-          <div className="max-w-44 text-left text-[10px] italic leading-tight text-slate-400 sm:max-w-64 sm:text-xs">
+          {resolvedEmail && <LogoutButton />}
+          <div hidden={!resolvedEmail} className="max-w-44 text-left text-[10px] italic leading-tight text-slate-400 sm:max-w-64 sm:text-xs">
             <div className="truncate" title={resolvedEmail ?? ""}>
               {resolvedEmail ?? "-"}
             </div>

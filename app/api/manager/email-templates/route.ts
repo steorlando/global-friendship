@@ -36,7 +36,7 @@ async function requireManagerOrAdmin() {
   const { data: profile, error: profileError } = await supabase
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"]);
 
   if (profileError) {

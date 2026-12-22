@@ -20,8 +20,8 @@ function normalizeDate(value: unknown): string | null {
 }
 
 export const DEFAULT_EVENT_START_DATE = GLOBAL_FRIENDSHIP_EVENT_DATE;
-export const DEFAULT_EVENT_END_DATE = "2026-08-30";
-export const DEFAULT_EVENT_HOST_CITY = "Budapest";
+export const DEFAULT_EVENT_END_DATE = "2027-08-29";
+export const DEFAULT_EVENT_HOST_CITY = "Madrid";
 
 type AdminEventSettingsRow = {
   id: boolean;

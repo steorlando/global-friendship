@@ -41,7 +41,7 @@ export async function saveParticipantStaffAvailability(
     .from("partecipanti")
     .select("id")
     .eq("id", normalizedParticipantId)
-    .ilike("email", email)
+    .eq("email", email)
     .is("deleted_at", null)
     .maybeSingle();
 

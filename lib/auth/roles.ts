@@ -38,3 +38,35 @@ export function isAppRole(value: string | null | undefined): value is AppRole {
 export function roleRequiresGroups(role: string): boolean {
   return role !== "accoglienza" && role !== "tour_manager";
 }
+
+export function personalSections(
+  values: unknown[],
+  registered: boolean,
+): AppRole[] {
+  const roles = new Set(
+    values.filter(
+      (value): value is AppRole =>
+        typeof value === "string" && isAppRole(value),
+    ),
+  );
+  return (
+    [
+      "partecipante",
+      "capogruppo",
+      "manager",
+      "admin",
+      "alloggi",
+      "accoglienza",
+      "tour_manager",
+    ] as const
+  ).filter((role) => (role === "partecipante" ? registered : roles.has(role)));
+}
+
+export function canOpenSection(role: AppRole, roles: AppRole[]) {
+  if (roles.includes(role)) return true;
+  if (role === "alloggi" || role === "tour_manager")
+    return roles.includes("manager") || roles.includes("admin");
+  return (
+    roles.includes("admin") && (role === "manager" || role === "accoglienza")
+  );
+}

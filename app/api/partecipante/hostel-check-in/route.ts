@@ -10,6 +10,8 @@ import {
 } from "@/lib/alloggi/check-in";
 
 type ParticipantRow = {
+  person_id: string | null;
+  user_id: string | null;
   id: string;
   email: string | null;
   gruppo_id: string | null;
@@ -58,7 +60,7 @@ async function requireParticipantOrAuthorizedStaff(participantId: string) {
   const { data, error } = await service
     .from("partecipanti")
     .select(
-      "id,email,gruppo_id,gruppo_label,nome,cognome,tipo_iscrizione,preferenza_alloggio_operatore,alloggio,alloggio_short,data_arrivo,data_partenza"
+      "id,person_id,user_id,email,gruppo_id,gruppo_label,nome,cognome,tipo_iscrizione,preferenza_alloggio_operatore,alloggio,alloggio_short,data_arrivo,data_partenza"
     )
     .eq("id", participantId)
     .is("deleted_at", null)
@@ -85,13 +87,13 @@ async function requireParticipantOrAuthorizedStaff(participantId: string) {
       participantEmail: participant.email,
     })
   ) {
-    return { service, participant };
+    return { service, participant, ownerEmail: user?.email_confirmed_at && participant.user_id===user.id ? email : null };
   }
 
   const { data: profiles, error: profileError } = await service
     .from("profili")
     .select("id,ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin", "capogruppo"]);
 
   if (profileError) {
@@ -205,8 +207,15 @@ export async function GET(req: Request) {
 
   try {
     const eventSettings = await loadEventRuntimeSettings(auth.service);
+    let draft = null;
+    if (auth.ownerEmail && auth.participant.person_id) {
+      const result = await auth.service.from("person_documents").select("details,people!inner(email)")
+        .eq("person_id",auth.participant.person_id).eq("people.email", auth.ownerEmail).maybeSingle();
+      if (result.error) throw new Error("Unable to load document");
+      draft = result.data?.details ?? {};
+    }
     if (!eventSettings.hostelCheckInEnabled) {
-      return NextResponse.json({ enabled: false });
+      return NextResponse.json({ enabled: false, draft }, { headers: { "Cache-Control":"private, no-store" } });
     }
 
     if (!participantMayNeedHostelCheckIn(auth.participant)) {
@@ -309,7 +318,7 @@ export async function GET(req: Request) {
             identityDocumentExpirationDate:
               existingCheckIn.identity_document_expiration_date,
           }
-        : null,
+        : draft,
     });
   } catch (error) {
     return NextResponse.json(
@@ -369,6 +378,12 @@ export async function PATCH(req: Request) {
       );
     }
 
+    const today = new Date().toISOString().slice(0,10);
+    if (input.value.identityDocumentIssueDate > today ||
+        input.value.identityDocumentExpirationDate < today ||
+        input.value.identityDocumentExpirationDate < (auth.participant.data_partenza || eventSettings.eventEndDate)) {
+      return NextResponse.json({error:"Please update your identity document. It must be valid through departure."}, {status:400});
+    }
     const completedAt = new Date().toISOString();
     const { data, error } = await auth.service
       .from("participant_hostel_check_ins")

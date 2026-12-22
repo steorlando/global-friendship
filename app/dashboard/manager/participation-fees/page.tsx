@@ -24,7 +24,7 @@ export default async function ManagerAdminParticipationFeesPage() {
   const { data: profile, error } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"])
     .limit(1);
 

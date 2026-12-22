@@ -24,7 +24,7 @@ export async function ManagerAdminEmailPage() {
   const { data: profile, error } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"]);
 
   if (error || !profile || profile.length === 0) {

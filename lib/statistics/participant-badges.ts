@@ -174,7 +174,7 @@ function drawBadgeText(doc: jsPDF, badge: ParticipantBadgeContent) {
 
 export function buildParticipantBadgesPdf(args: {
   participants: ParticipantBadgeRow[];
-  backgroundJpeg: Uint8Array;
+  backgroundJpeg?: Uint8Array;
   fontTtf: Uint8Array;
 }): Uint8Array {
   const eligibleParticipants = args.participants.filter(
@@ -195,7 +195,7 @@ export function buildParticipantBadgesPdf(args: {
   });
 
   doc.setProperties({
-    title: "Global Friendship 2026 - Participant badges",
+    title: "Global Friendship 2027 - Participant badges",
     subject: "Print-ready participant badges",
     author: "Global Friendship",
     creator: "Global Friendship App",
@@ -217,7 +217,7 @@ export function buildParticipantBadgesPdf(args: {
         "portrait",
       );
     }
-    doc.addImage(
+    if (args.backgroundJpeg) doc.addImage(
       args.backgroundJpeg,
       "JPEG",
       0,
@@ -227,6 +227,23 @@ export function buildParticipantBadgesPdf(args: {
       BACKGROUND_ALIAS,
       "FAST",
     );
+    else {
+      doc.setFillColor(30, 27, 75);
+      doc.rect(0, 0, PARTICIPANT_BADGE_WIDTH_MM, 36, "F");
+      doc.setFont(FONT_FAMILY, "bold");
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(19);
+      doc.text("Global Friendship", 53, 26, { align: "center" });
+      doc.setFillColor(245, 111, 35);
+      doc.rect(0, 36, PARTICIPANT_BADGE_WIDTH_MM, 2, "F");
+      doc.setFillColor(238, 242, 255);
+      doc.rect(0, 95, PARTICIPANT_BADGE_WIDTH_MM, 61, "F");
+      doc.setTextColor(49, 46, 129);
+      doc.setFontSize(34);
+      doc.text("Madrid", 53, 117, { align: "center" });
+      doc.setFontSize(14);
+      doc.text("27–29 AUG 2027", 53, 130, { align: "center" });
+    }
     drawBadgeText(doc, badge);
   });
 

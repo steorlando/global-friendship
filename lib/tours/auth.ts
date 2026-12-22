@@ -32,7 +32,7 @@ export async function requireTourStaffUser(): Promise<
   const { data, error } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", [...TOUR_STAFF_ROLES]);
 
   if (error || !data?.length) {
@@ -71,7 +71,7 @@ export async function requireTourParticipant(
   const { data, error } = await service
     .from("partecipanti")
     .select("id,nome,cognome,gruppo_id,gruppo_label,submitted_at_tally,deleted_at")
-    .ilike("email", email)
+    .eq("email", email)
     .is("deleted_at", null)
     .order("submitted_at_tally", { ascending: false, nullsFirst: false });
 

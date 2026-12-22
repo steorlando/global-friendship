@@ -1560,15 +1560,15 @@ export function AccommodationInventoryManager() {
                         <td className="border border-slate-200 px-3 py-2">4</td>
                         <td className="border border-slate-200 px-3 py-2">203</td>
                         <td className="border border-slate-200 px-3 py-2">yes</td>
-                        <td className="border border-slate-200 px-3 py-2">2026-08-27</td>
-                        <td className="border border-slate-200 px-3 py-2">2026-08-31</td>
+                        <td className="border border-slate-200 px-3 py-2">2027-08-26</td>
+                        <td className="border border-slate-200 px-3 py-2">2027-08-30</td>
                       </tr>
                       <tr>
                         <td className="border border-slate-200 px-3 py-2">2</td>
                         <td className="border border-slate-200 px-3 py-2"></td>
                         <td className="border border-slate-200 px-3 py-2">X</td>
-                        <td className="border border-slate-200 px-3 py-2">2026-08-28</td>
-                        <td className="border border-slate-200 px-3 py-2">2026-08-31</td>
+                        <td className="border border-slate-200 px-3 py-2">2027-08-27</td>
+                        <td className="border border-slate-200 px-3 py-2">2027-08-30</td>
                       </tr>
                     </tbody>
                   </table>

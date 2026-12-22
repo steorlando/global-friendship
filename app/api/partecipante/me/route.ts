@@ -6,6 +6,7 @@ import { computeParticipantCalculatedFields } from "@/lib/tally/calculated-field
 import { loadEventRuntimeSettings } from "@/lib/event/settings";
 import { loadParticipantStaffAvailability } from "@/lib/partecipante/staff-availability-server";
 import {
+  alloggioLongToShort,
   ALLOGGIO_OPTIONS,
   ARRIVAL_DATE_MAX,
   ARRIVAL_DATE_MIN,
@@ -221,7 +222,7 @@ async function loadParticipantsByEmail(
 ): Promise<{ participants: ParticipantDbRow[]; error: string | null }> {
   const supabase = createSupabaseServiceClient();
   const executeSelect = async (selectFields: string) =>
-    supabase.from("partecipanti").select(selectFields).ilike("email", email);
+    supabase.from("partecipanti").select(selectFields).eq("email", email);
 
   let { data, error } = await executeSelect(SELECT_FIELDS_WITH_CITY_AND_HOST);
 
@@ -361,6 +362,16 @@ export async function GET(req: Request) {
       { error: error instanceof Error ? error.message : "Unable to load participant data" },
       { status: 500 }
     );
+  }
+  if (!staffAvailability) {
+    const {data: stored} = await createSupabaseServiceClient().from("people")
+      .select("staff_preferences,partecipanti!inner(id)").eq("email",auth.email)
+      .eq("partecipanti.id",participant.id).maybeSingle();
+    const previous = stored?.staff_preferences;
+    if (previous) staffAvailability = {
+      areas: previous.areas, bandRole: previous.band_role, bandInstrument: previous.band_instrument,
+      socialMediaTasks: previous.social_media_tasks, socialMediaOther: previous.social_media_other, updatedAt:null,
+    };
   }
   const canManageHostCityFields = canManageHostCityFieldsForParticipant(
     participant,
@@ -591,6 +602,7 @@ export async function PATCH(req: Request) {
     data_arrivo: dataArrivo,
     data_partenza: dataPartenza,
     alloggio,
+    alloggio_short: alloggioLongToShort(alloggio),
     preferenza_alloggio_operatore: operatorAccommodationPreference,
     allergie,
     esigenze_alimentari:
@@ -624,7 +636,7 @@ export async function PATCH(req: Request) {
     .from("partecipanti")
     .update(updatePayload)
     .eq("id", participant.id)
-    .ilike("email", auth.email)
+    .eq("email", auth.email)
     .select("quota_totale,fee_paid")
     .maybeSingle();
 
@@ -635,7 +647,7 @@ export async function PATCH(req: Request) {
       .from("partecipanti")
       .update(fallbackPayload)
       .eq("id", participant.id)
-      .ilike("email", auth.email)
+      .eq("email", auth.email)
       .select("quota_totale,fee_paid")
       .maybeSingle();
     updatedParticipant = fallback.data;
@@ -697,7 +709,7 @@ export async function DELETE(req: Request) {
       restored_by: null,
     })
     .eq("id", participant.id)
-    .ilike("email", auth.email);
+    .eq("email", auth.email);
 
   if (deleteError) {
     return NextResponse.json({ error: deleteError.message }, { status: 500 });

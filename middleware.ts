@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { ROLE_ROUTES, isAppRole, type AppRole } from "@/lib/auth/roles";
+import {
+  ROLE_ROUTES,
+  canOpenSection,
+  personalSections,
+  AVAILABLE_ROLES,
+} from "@/lib/auth/roles";
 
 function pathMatches(path: string, basePath: string): boolean {
   return path === basePath || path.startsWith(`${basePath}/`);
@@ -45,11 +50,10 @@ export async function middleware(req: NextRequest) {
     error: userError,
   } = await supabase.auth.getUser();
 
-  if (userError || !user) {
+  if (userError || !user?.email_confirmed_at) {
     const loginUrl = req.nextUrl.clone();
     loginUrl.pathname = "/login";
     if (req.nextUrl.pathname === `${ROLE_ROUTES.partecipante}/tours`) {
-      loginUrl.searchParams.set("role", "partecipante");
       loginUrl.searchParams.set("next", req.nextUrl.pathname);
     } else {
       loginUrl.searchParams.set("redirectedFrom", req.nextUrl.pathname);
@@ -75,14 +79,16 @@ export async function middleware(req: NextRequest) {
     const { data, error } = await service
       .from("profili")
       .select("ruolo")
-      .ilike("email", email);
+      .eq("auth_user_id", user.id)
+      .eq("email", email);
     profileRows = (data as Array<{ ruolo: string | null }> | null) ?? null;
     profileError = error;
   } else {
     const { data, error } = await supabase
       .from("profili")
       .select("ruolo")
-      .ilike("email", email);
+      .eq("auth_user_id", user.id)
+      .eq("email", email);
     profileRows = (data as Array<{ ruolo: string | null }> | null) ?? null;
     profileError = error;
   }
@@ -90,84 +96,34 @@ export async function middleware(req: NextRequest) {
   if (profileError) {
     return NextResponse.redirect(new URL("/login?error=role_lookup", req.url));
   }
-  const roleSet = new Set(
-    (profileRows ?? [])
-      .map((row) => String(row.ruolo ?? "").trim())
-      .filter(Boolean)
+  if (path === "/dashboard")
+    return NextResponse.redirect(new URL("/access", req.url));
+  const section = AVAILABLE_ROLES.find((role) =>
+    pathMatches(path, ROLE_ROUTES[role]),
   );
-  const participantBase = ROLE_ROUTES.partecipante;
-  const capogruppoBase = ROLE_ROUTES.capogruppo;
-  const managerBase = ROLE_ROUTES.manager;
-  const alloggiBase = ROLE_ROUTES.alloggi;
-  const accoglienzaBase = ROLE_ROUTES.accoglienza;
-  const tourManagerBase = ROLE_ROUTES.tour_manager;
-  const adminBase = ROLE_ROUTES.admin;
-  const requestedRoleRaw = req.cookies.get("gf_requested_role")?.value ?? null;
-  const requestedRole = isAppRole(requestedRoleRaw) ? requestedRoleRaw : null;
-
-  const isAllowed = (requiredRole: AppRole): boolean => {
-    if (requiredRole === "partecipante") return true;
-    if (requiredRole === "alloggi") {
-      return roleSet.has("admin") || roleSet.has("alloggi") || roleSet.has("manager");
-    }
-    if (roleSet.has("admin")) return true;
-    return roleSet.has(requiredRole);
-  };
-
-  if (path === "/dashboard") {
-    if (requestedRole && isAllowed(requestedRole)) {
-      return NextResponse.redirect(new URL(ROLE_ROUTES[requestedRole], req.url));
-    }
-    if (roleSet.has("admin")) return NextResponse.redirect(new URL(adminBase, req.url));
-    if (roleSet.has("manager")) return NextResponse.redirect(new URL(managerBase, req.url));
-    if (roleSet.has("accoglienza")) {
-      return NextResponse.redirect(new URL(accoglienzaBase, req.url));
-    }
-    if (roleSet.has("tour_manager")) {
-      return NextResponse.redirect(new URL(tourManagerBase, req.url));
-    }
-    if (roleSet.has("capogruppo")) return NextResponse.redirect(new URL(capogruppoBase, req.url));
-    if (roleSet.has("alloggi")) return NextResponse.redirect(new URL(alloggiBase, req.url));
-    return NextResponse.redirect(new URL(participantBase, req.url));
+  if (!section) return res;
+  if (section === "partecipante") {
+    if (!serviceKey) return NextResponse.redirect(new URL("/login", req.url));
+    const service = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const check = await service
+      .from("partecipanti")
+      .select("id")
+      .eq("email", email)
+      .is("deleted_at", null)
+      .limit(1);
+    if (!check.data?.length)
+      return NextResponse.redirect(new URL("/register", req.url));
+    return res;
   }
-
-  const receptionOnly = roleSet.size === 1 && roleSet.has("accoglienza");
-  if (receptionOnly && !pathMatches(path, accoglienzaBase)) {
-    return NextResponse.redirect(new URL(accoglienzaBase, req.url));
-  }
-
-  const tourManagerOnly = roleSet.size === 1 && roleSet.has("tour_manager");
-  if (tourManagerOnly && !pathMatches(path, tourManagerBase)) {
-    return NextResponse.redirect(new URL(tourManagerBase, req.url));
-  }
-
-  if (pathMatches(path, accoglienzaBase) && !isAllowed("accoglienza")) {
-    return NextResponse.redirect(new URL(participantBase, req.url));
-  }
-
-  if (pathMatches(path, tourManagerBase) && !isAllowed("tour_manager")) {
-    return NextResponse.redirect(new URL(participantBase, req.url));
-  }
-
-  if (pathMatches(path, adminBase) && !roleSet.has("admin")) {
-    return NextResponse.redirect(new URL(participantBase, req.url));
-  }
-
-  if (pathMatches(path, managerBase) && !isAllowed("manager")) {
-    return NextResponse.redirect(new URL(participantBase, req.url));
-  }
-
-  if (pathMatches(path, capogruppoBase) && !isAllowed("capogruppo")) {
-    return NextResponse.redirect(new URL(participantBase, req.url));
-  }
-
-  if (pathMatches(path, alloggiBase) && !isAllowed("alloggi")) {
-    return NextResponse.redirect(new URL(participantBase, req.url));
-  }
-
+  const roles = personalSections(
+    (profileRows ?? []).map((row) => row.ruolo),
+    false,
+  );
+  if (!canOpenSection(section, roles))
+    return NextResponse.redirect(new URL("/access", req.url));
   return res;
 }
 
-export const config = {
-  matcher: ["/dashboard/:path*"],
-};
+export const config = { matcher: ["/dashboard/:path*"] };

@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { DocumentFields } from "@/app/register/document-fields";
+import type { DocumentDraft } from "@/lib/registration/validation";
 import { useI18n } from "@/lib/i18n/provider";
 import {
   HOSTEL_IDENTITY_DOCUMENT_TYPES,
@@ -9,6 +11,7 @@ import {
 
 type HostelCheckInResponse = {
   enabled: boolean;
+  draft?: DocumentDraft | null;
   applicable?: boolean;
   awaitingAssignment?: boolean;
   completed?: boolean;
@@ -88,7 +91,7 @@ export function HostelCheckInSection({
         if (!active) return;
 
         setData(json);
-        setForm(json.checkIn ?? EMPTY_CHECK_IN);
+        setForm({ ...EMPTY_CHECK_IN, ...json.checkIn });
       } catch (error) {
         if (!active) return;
         setLoadError(
@@ -200,6 +203,24 @@ export function HostelCheckInSection({
         <p className="mt-1 text-sm">
           {t("participant.hostelCheckIn.placeholderDescription")}
         </p>
+        {data?.draft && <details className="mt-4 rounded-lg bg-white p-4">
+          <summary className="cursor-pointer font-semibold text-indigo-700">{t("registration.document")}</summary>
+          <form className="mt-4 space-y-4" onSubmit={async e=>{
+            e.preventDefault();
+            const body = new FormData(e.currentTarget);
+            setSaving(true);setSuccess(null);setSaveError(null);
+            try {
+              const res=await fetch("/api/registration/document",{method:"POST",body});
+              if (!res.ok) throw new Error();
+              setSuccess(t("participant.form.saveSuccess"));
+            } catch {setSaveError(t("participant.form.saveError"));} finally {setSaving(false);}
+          }}>
+            <input type="hidden" name="participantId" value={participantId}/>
+            <DocumentFields draft={data.draft}/>
+            <button disabled={saving} className="rounded-lg bg-indigo-700 px-5 py-3 text-white">{t("common.save")}</button>
+            <p role="status">{saveError || success}</p>
+          </form>
+        </details>}
       </section>
     );
   }
@@ -541,7 +562,7 @@ export function HostelCheckInSection({
             >
               {saving
                 ? t("participant.hostelCheckIn.saving")
-                : t("participant.hostelCheckIn.saveButton")}
+                : t("registration.confirmCheckIn")}
             </button>
           </div>
         </form>

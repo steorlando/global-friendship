@@ -19,7 +19,7 @@ export async function requireAdminUser() {
   const { data: profile, error } = await supabase
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .eq("ruolo", "admin")
     .maybeSingle();
 

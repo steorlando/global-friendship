@@ -1,4 +1,4 @@
-export const GLOBAL_FRIENDSHIP_EVENT_DATE = "2026-08-28";
+export const GLOBAL_FRIENDSHIP_EVENT_DATE = "2027-08-27";
 
 type CalculatedFieldInput = {
   arrival: Date | null;

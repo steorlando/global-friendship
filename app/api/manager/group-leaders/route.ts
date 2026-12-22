@@ -48,7 +48,7 @@ async function requireManagerContext() {
   const { data: profile, error: profileError } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"]);
 
   if (profileError) {

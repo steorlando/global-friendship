@@ -51,7 +51,7 @@ export function StaffAvailabilityQuestionnaire({
       : EMPTY_AVAILABILITY
   );
   const [savedAvailability, setSavedAvailability] =
-    useState<ParticipantStaffAvailability | null>(initialAvailability);
+    useState<ParticipantStaffAvailability | null>(initialAvailability?.updatedAt ? initialAvailability : null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -182,7 +182,7 @@ export function StaffAvailabilityQuestionnaire({
               ) : null}
             </div>
             <p className="mt-2 max-w-2xl text-sm text-slate-700">
-              {t("participant.staff.description")}
+              {initialAvailability && !savedAvailability ? t("registration.confirmStaff") : t("participant.staff.description")}
             </p>
           </div>
 

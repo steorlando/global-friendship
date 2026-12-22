@@ -34,7 +34,7 @@ async function requireManagerOrAdmin() {
   const { data: profile, error: profileError } = await service
     .from("profili")
     .select("id")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"])
     .limit(1);
 

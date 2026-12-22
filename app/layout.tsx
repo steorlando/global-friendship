@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/app/_components/site-header";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
   },
 };
 
-const APP_LAST_UPDATED = process.env.NEXT_PUBLIC_APP_LAST_UPDATED ?? "2026-03-07";
+const APP_LAST_UPDATED = process.env.NEXT_PUBLIC_APP_LAST_UPDATED ?? "2026-12-22";
 
 export default async function RootLayout({
   children,
@@ -34,9 +33,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getServerLocale();
-  const cookieStore = await cookies();
 
-  const requestedRole = cookieStore.get("gf_requested_role")?.value ?? null;
   const lastUpdatedDate = new Date(`${APP_LAST_UPDATED}T00:00:00Z`);
   const formattedLastUpdated = Number.isNaN(lastUpdatedDate.getTime())
     ? APP_LAST_UPDATED
@@ -53,7 +50,7 @@ export default async function RootLayout({
       >
         <I18nProvider initialLocale={locale}>
           <div className="flex min-h-screen flex-col">
-            <SiteHeader requestedRole={requestedRole} />
+            <SiteHeader />
             <main className="flex-1">{children}</main>
             <footer className="border-t border-slate-200 bg-white/90 px-4 py-3 text-xs text-slate-500 sm:px-6 lg:px-8">
               <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3">

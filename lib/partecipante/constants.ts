@@ -1,7 +1,7 @@
-export const ARRIVAL_DATE_MIN = "2026-08-27";
-export const ARRIVAL_DATE_MAX = "2026-08-29";
-export const DEPARTURE_DATE_MIN = "2026-08-29";
-export const DEPARTURE_DATE_MAX = "2026-08-31";
+export const ARRIVAL_DATE_MIN = "2027-08-26";
+export const ARRIVAL_DATE_MAX = "2027-08-28";
+export const DEPARTURE_DATE_MIN = "2027-08-28";
+export const DEPARTURE_DATE_MAX = "2027-08-30";
 
 export const ALLOGGIO_OPTIONS = [
   "I arranged my own accommodation / Ho trovato un alloggio autonomamente",
@@ -149,3 +149,11 @@ export function parseStoredDifficoltaAccessibilita(
     normalized.includes(option.toLowerCase())
   );
 }
+
+export const HOST_CITY_PRESENCE_OPTIONS = [
+  "Opening ceremony · Friday 27 August", "Dinner · Friday 27 August",
+  "Morning · Saturday 28 August", "Lunch · Saturday 28 August",
+  "Afternoon · Saturday 28 August", "Dinner · Saturday 28 August",
+  "Morning · Sunday 29 August", "Lunch · Sunday 29 August",
+  "Afternoon · Sunday 29 August", "Dinner and party · Sunday 29 August",
+];

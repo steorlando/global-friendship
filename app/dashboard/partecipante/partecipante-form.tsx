@@ -77,18 +77,7 @@ type ParticipantCandidate = {
 };
 
 const PARTICIPANT_SELECTION_STORAGE_KEY = "gf_participant_id";
-const HOST_CITY_PRESENCE_OPTIONS = [
-  "Opening ceremony Friday 28th August",
-  "Dinner - Friday 28th August",
-  "Friday 29 August – Morning",
-  "Lunch – August 29",
-  "Afternoon – August 29",
-  "Dinner – August 29",
-  "Saturday morning, August 30",
-  "Lunch – August 30",
-  "Afternoon – August 30",
-  "Dinner and party – August 30",
-];
+import { HOST_CITY_PRESENCE_OPTIONS } from "@/lib/partecipante/constants";
 
 function parseBooleanLoose(value: unknown): boolean | null {
   if (typeof value === "boolean") return value;

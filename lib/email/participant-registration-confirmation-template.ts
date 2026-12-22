@@ -150,7 +150,7 @@ export function buildParticipantRegistrationConfirmationText(
     "https://portal.globalfriendship.eu",
     "",
     `To access and edit your data, use the same email address you registered with: ${clean(data.email) || "-"}`,
-    "You will receive a magic link in your inbox to access the data (please verify spam folder if you don't receive it.",
+    "Sign in with your password or your Google account.",
     "",
     "Global Friendship Team",
   ].join("\n");

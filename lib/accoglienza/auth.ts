@@ -15,7 +15,10 @@ export async function requireReceptionContext() {
 
   if (userError || !user) {
     return {
-      errorResponse: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+      errorResponse: NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 },
+      ),
     };
   }
 
@@ -27,16 +30,21 @@ export async function requireReceptionContext() {
   }
 
   const service = createSupabaseServiceClient();
-  const { data: profile, error: profileError } = await service
+  const { data: profiles, error: profileError } = await service
     .from("profili")
     .select("id,email,nome,cognome,ruolo")
-    .ilike("email", email)
-    .in("ruolo", [...RECEPTION_ROLES])
-    .maybeSingle();
+    .eq("email", email)
+    .in("ruolo", [...RECEPTION_ROLES]);
+  const profile = ["admin", "manager", "alloggi", "accoglienza"]
+    .map((role) => profiles?.find((row) => row.ruolo === role))
+    .find(Boolean);
 
   if (profileError) {
     return {
-      errorResponse: NextResponse.json({ error: profileError.message }, { status: 500 }),
+      errorResponse: NextResponse.json(
+        { error: profileError.message },
+        { status: 500 },
+      ),
     };
   }
 

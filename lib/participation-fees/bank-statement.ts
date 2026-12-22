@@ -24,7 +24,7 @@ type StatementColumns = {
   description: number;
 };
 
-const KEYWORD_PATTERN = /\b(?:global|budapest)\b/i;
+const KEYWORD_PATTERN = /\b(?:global|madrid)\b/i;
 const EXPLICIT_ID_PATTERN = /\bID\s*[:#-]?\s*0*(\d{1,4})\b/i;
 const BANK_REFERENCE_PATTERN = /\bCOD\.?\s*DISP\.?\s*:\s*([A-Z0-9]{10,})\b/i;
 

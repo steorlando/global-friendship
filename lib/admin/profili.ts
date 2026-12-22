@@ -88,7 +88,7 @@ async function findAuthUserIdByEmail(
     .schema("auth")
     .from("users")
     .select("id")
-    .ilike("email", email)
+    .eq("email", email)
     .maybeSingle();
 
   if (error) return null;
@@ -361,7 +361,7 @@ export async function upsertProfiloByEmail(
   const { data: existing, error: existingError } = await supabase
     .from("profili")
     .select("id,email,ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .eq("ruolo", ruolo)
     .limit(1);
 

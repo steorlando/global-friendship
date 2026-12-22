@@ -55,7 +55,7 @@ async function requireCapogruppoContext() {
   const { data: profile, error: profileError } = await service
     .from("profili")
     .select("id")
-    .ilike("email", email)
+    .eq("email", email)
     .eq("ruolo", "capogruppo")
     .order("created_at", { ascending: false })
     .maybeSingle();

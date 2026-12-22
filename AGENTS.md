@@ -56,44 +56,51 @@ Important:
 - Do not copy secrets into commits or docs.
 - The service role key is used by server-side operational APIs.
 
-## Authentication / Login Flow
+## Authentication and personal area
 
-Main files:
+- `/login` starts with email only. `POST /api/auth/account` uses a rate-limited,
+  expiring email code for initial password setup and recovery. Supabase Auth stores
+  passwords. Routine access uses signInWithPassword or Google through PKCE and
+  `/auth/callback` (authorization code only). No role is chosen before login.
+- The Google button follows Supabase Auth settings. Configure the self-hosted Google
+  provider with the public Supabase /auth/v1/callback as Google's redirect URI,
+  and allow https://portal.globalfriendship.eu/auth/callback on Auth.
+- `/access` routes to an active participant dashboard, an assigned staff dashboard,
+  or `/register`. `app/dashboard/layout.tsx` and the registration layout share the
+  personal navigation. `lib/auth/roles.ts` defines sections. Active registrations
+  determine participation, while staff permissions come from verified account profiles.
+  A single account can have multiple roles and multiple distinct people.
+- `middleware.ts` checks dashboard permissions. Each API must also enforce its scope.
+  Always match normalized email by equality, since LIKE interprets underscores.
 
-- `app/login/page.tsx`
-- `app/auth/callback/page.tsx`
-- `app/api/auth/login/magic-link/route.ts`
-- `app/api/auth/login/preflight/route.ts`
-- `lib/auth/login-access.ts`
-- `lib/auth/roles.ts`
-- `lib/supabase/client.ts`
-- `lib/supabase/server.ts`
-- `lib/supabase/service.ts`
+## Editions and registration
 
-How it works:
-
-- Login is email magic-link based via Supabase.
-- Before sending the magic link, shared logic in `lib/auth/login-access.ts` verifies the email can access the selected role.
-- The login page posts to `POST /api/auth/login/magic-link`.
-- That route uses the Supabase service role to call Auth admin `generate_link`, builds an app callback URL with `token_hash`, `type`, and `role`, then sends the email through the app Gmail sender.
-- This avoids relying on the self-hosted Supabase Auth mailer/redirect configuration for user-facing login links.
-- `POST /api/auth/login/preflight` is still available for access checks and uses the same shared helper.
-- The requested role is stored in local storage / cookie as `gf_requested_role`.
-- Callback page consumes `code`, `token_hash`, or `token`, verifies the session, resolves the actual profile from `profili`, and redirects to the correct dashboard route.
-- Callback token-hash verification supports both `magiclink` and `signup` types, because Supabase Auth returns `signup` for first-time Auth users.
-- Browser auth uses PKCE flow.
-
-Known auth behavior:
-
-- The callback clears stale Supabase browser session storage before consuming a new login token.
-- Refresh-token-related local failures should redirect back to `/login`.
-
-Supabase redirect URLs must allow at least:
-
-- `http://localhost:3000/auth/callback`
-- `http://127.0.0.1:3000/auth/callback`
-- `https://portal.globalfriendship.eu/auth/callback`
-- any deployment URL actually used in Vercel
+- `supabase/madrid_2027.sql` moves the original operational tables into private
+  schema `edition_2026` and builds empty Madrid operational tables in `public`.
+  It runs once in a single transaction. For a rehearsal append
+  `tests/madrid-rollover.sql` to the migration on a Budapest database. This
+  exercises a synthetic household, permissions and code checks and rolls back.
+- `editions` maps each year to its data schema. Keep staff, group links and
+  sender configuration shared. Archived participant IDs identify the imported
+  people. Retain cancelled registrations in the archive only.
+- `people` holds editable reusable details, while `person_documents` holds
+  private optional draft identity fields. These tables and `account_challenges`
+  and `password_accounts` are accessible via guarded server code only.
+  Never return a draft to staff or count it as a completed check-in. After
+  enablement the participant confirms details valid through check-out.
+- `/register` and `POST /api/registration` replace Tally. The former webhook
+  and alias return HTTP 410. `register_for_madrid` uses a verified owner,
+  the location catalog, a fresh stay and privacy acceptance. Only explicitly
+  confirmed staff choices create current responses. Draft document changes
+  before check-in use `/api/registration/document`.
+- `/dashboard/admin/settings/registration` manages registration_countries,
+  registration_cities and registration_rome_groups via the guarded settings API.
+  The original dWxYro catalog has 17 countries, 69 cities, 30 Rome groups and
+  225 nationalities. Non-Italian groups use country, Italian groups use city,
+  and Roma requires an enabled Rome group. Renaming retains the stable ID.
+- Madrid runs 27–29 August 2027. Arrival is 26–28 August and departure is
+  28–30 August. Residents of Madrid specify attendance instead. Check-in and
+  tours start disabled. Update calendar constants and SQL together for a rollover.
 
 ## Route Structure
 
@@ -101,7 +108,7 @@ Top-level pages:
 
 - `app/page.tsx`
 - `app/login/page.tsx`
-- `app/auth/callback/page.tsx`
+- `app/auth/callback/route.ts`
 - `app/global_gfhi8y/page.tsx`
 
 Dashboards:
@@ -318,7 +325,7 @@ email before upserting one row in `participant_staff_availability`.
 
 The participant profile also reserves a prominent accommodation section above the staff
 questionnaire. `admin_event_settings.hostel_check_in_enabled` is disabled by default: while it
-is disabled, participants see only an "available soon" placeholder. When enabled, participants
+is disabled, participants see the accommodation placeholder and can edit their own optional document draft. When enabled, participants
 with a current `partecipanti_stanze` assignment see the assigned hostel, address, room, roommates,
 and a mobile-first inline check-in form. Autonomous participants and Hotel-preferring operators
 do not see the form. Identity-document details are stored in `participant_hostel_check_ins`.
@@ -400,7 +407,7 @@ Main files:
 
 From the manager Participation Fees tab, an operator can upload an `.xlsx`/`.xls` bank
 statement. Incoming entries are considered when the extended description contains
-`global` or `budapest` (case-insensitive). The participant is matched through the
+`global` or `madrid` (case-insensitive). The participant is matched through the
 four-digit `personal_code`; `ID 16` is normalized to `0016`, and a bare code is accepted
 when it uniquely matches an active participant. Imported amounts are added to `fee_paid`.
 
@@ -499,7 +506,7 @@ Statistics currently implemented:
   a download button backed by `app/api/manager/statistics/participant-badges/route.ts`; it
   creates one 100 x 150 mm finished badge at 300 dpi for every active non-driver participant
   on a 106 x 156 mm page with 3 mm bleed on every side, fills name and community (country,
-  city), preserves international characters, and reuses one compressed 300 dpi background so
+  city), preserves international characters, and uses vector graphics for Madrid so
   the complete PDF remains compact. The title is positioned for the top-center lanyard hole.
   The public statistics page does not expose this control.
 - Authenticated hostel check-in summary for manager/admin, grouped in separate tables by participant
@@ -671,9 +678,9 @@ Current fields:
 
 Default values:
 
-- Start date: `2026-08-28`
-- End date: `2026-08-30`
-- Host city: `Budapest`
+- Start date: `2027-08-27`
+- End date: `2027-08-29`
+- Host city: `Madrid`
 
 Important implementation note:
 
@@ -809,16 +816,7 @@ Recent state:
   the participant hostel check-in. Document types are exported with localized readable
   labels; participants without a completed check-in and empty-bed rows keep those cells blank.
   CSV/PDF roster exports intentionally remain unchanged.
-- The temporary Maverick-specific XLSX export preserves the supplier's complete 70-room,
-  301-bed `Reservations` layout and explicit room order. It emits one row per physical bed,
-  including blank guest rows for unused beds and completely empty rooms; supplier columns F
-  (`Customer identification`) and H (`Email`) remain blank. The export fails closed when the
-  live room set, capacity, occupancy, or physical-number mapping differs from the supplier
-  contract.
-- Maverick physical room numbers and nullable ensuite flags were aligned to the supplier
-  booking windows on 2026-08-25 without changing participant-room assignments. The only
-  accepted room-availability warnings remain Musa/Sposaro and Di Giovanni/Grasso for their
-  temporary night of 27 August arrangement.
+- Budapest-only supplier exports are retired for Madrid.
 - `stanze.bagno_in_camera` is a nullable boolean: `true` means a confirmed private ensuite,
   `false` means the hotel confirmed there is no ensuite, and `null` means the hotel has not
   provided the information. Room Excel imports normalize common values such as yes/no,
@@ -911,36 +909,6 @@ Participant identifiers:
 - The participant email-campaign token `{{id}}` renders `personal_code`; it must not be
   treated as an authentication secret.
 
-## Tally Webhook / Data Ingestion
-
-Relevant files:
-
-- `app/api/tally/webhook/route.ts`
-- `supabase/tally_webhook_migration.sql`
-- `supabase/tally_webhook_extended_columns.sql`
-- `supabase/tally_webhook_age_columns.sql`
-- `supabase/tally_webhook_alloggio_short_migration.sql`
-
-Purpose:
-
-- Ingest registration data from Tally into `partecipanti`
-- Additional columns such as age-related fields and accommodation short labels were added via later migrations
-
-Current Tally form:
-
-- Form: `Registration form Global 2026`
-- Public link / id: `https://tally.so/r/dWxYro`
-- Operator accommodation preference question:
-  - questionUuid: `0bce5b48-7b30-4cd6-990b-f6c21eb7dc3a`
-  - title block: `1737c513-b46e-4bd2-a50c-fa81df237ec8`
-  - options:
-    - `Hostel with the young people from my group / Ostello insieme ai giovani del mio gruppo`
-    - `Hotel`
-  - hidden by default and shown only when:
-    - `Type of registration` is `Operator - Operatore`
-    - `Where are you staying?` is organization-provided accommodation
-  - logic rule block: `387ba15d-d11c-4fce-bd78-27545b923524`
-
 ## Known Implementation Decisions / Gotchas
 
 - `middleware.ts` still exists; Next.js 16 emits a deprecation warning suggesting `proxy` instead. This is currently a warning, not a blocking issue.
@@ -953,7 +921,7 @@ Current Tally form:
   - partecipante: visibility/edit allowed only when participant city (`partecipanti.città`) matches `admin_event_settings.host_city`
 - `quota_totale` is derived automatically in PostgreSQL by `partecipanti_set_stay_and_fee`:
   - `100` for autonomous accommodation or participants whose city matches `admin_event_settings.host_city`
-  - `235` for non-host/non-autonomous participants staying from `2026-08-27` through `2026-08-31`
+  - `235` for non-host/non-autonomous participants staying from `2027-08-26` through `2027-08-30`
   - `200` for every other participant
   - operators with `preferenza_alloggio_operatore = 'Hotel'` pay an additional `100`
   - changing participant accommodation, city, arrival, or departure recalculates the fee; changing `host_city` recalculates all participant fees
@@ -964,15 +932,15 @@ Current Tally form:
   - filters
   - sort logic
   - i18n strings
-- When debugging magic link issues, check both app code and Supabase redirect URL configuration.
+- Check Supabase Auth provider and redirect settings for Google login.
 
 ## Useful Files to Reopen First
 
 For login/auth:
 
 - `app/login/page.tsx`
-- `app/auth/callback/page.tsx`
-- `app/api/auth/login/preflight/route.ts`
+- `app/auth/callback/route.ts`
+- `app/api/auth/account/route.ts`
 
 For statistics:
 

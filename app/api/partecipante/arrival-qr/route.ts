@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     .from("partecipanti")
     .select("id")
     .eq("id", participantId)
-    .ilike("email", email)
+    .eq("email", email)
     .is("deleted_at", null)
     .maybeSingle();
 

@@ -270,7 +270,7 @@ async function requireCapogruppoContext() {
   let { data: profile, error: profileError } = await service
     .from("profili")
     .select("id,capogruppo_host")
-    .ilike("email", email)
+    .eq("email", email)
     .eq("ruolo", "capogruppo")
     .order("created_at", { ascending: false })
     .maybeSingle();
@@ -279,7 +279,7 @@ async function requireCapogruppoContext() {
     const fallback = await service
       .from("profili")
       .select("id")
-      .ilike("email", email)
+      .eq("email", email)
       .eq("ruolo", "capogruppo")
       .order("created_at", { ascending: false })
       .maybeSingle();

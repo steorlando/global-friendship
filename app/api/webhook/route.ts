@@ -1,1 +1,1 @@
-export { GET, POST } from "../tally/webhook/route";
+export { POST } from "../tally/webhook/route";

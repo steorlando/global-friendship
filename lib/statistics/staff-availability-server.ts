@@ -33,7 +33,7 @@ export async function requireStaffAvailabilityManagerOrAdmin() {
   const { data: profiles, error: profileError } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"])
     .limit(1);
 

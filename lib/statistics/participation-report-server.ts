@@ -35,7 +35,7 @@ export async function requireParticipationReportAdmin() {
   const { data: profiles, error: profileError } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .eq("ruolo", "admin")
     .limit(1);
 

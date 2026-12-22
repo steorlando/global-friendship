@@ -150,18 +150,7 @@ const STAFF_AVAILABILITY_FILTER_LABEL_KEYS: Record<StaffAvailabilityFilter, stri
   social_long_articles: "manager.staffAvailability.socialLongArticles",
   social_other: "manager.staffAvailability.socialOther",
 };
-const HOST_CITY_PRESENCE_OPTIONS = [
-  "Opening ceremony Friday 28th August",
-  "Dinner - Friday 28th August",
-  "Friday 29 August – Morning",
-  "Lunch – August 29",
-  "Afternoon – August 29",
-  "Dinner – August 29",
-  "Saturday morning, August 30",
-  "Lunch – August 30",
-  "Afternoon – August 30",
-  "Dinner and party – August 30",
-];
+import { HOST_CITY_PRESENCE_OPTIONS } from "@/lib/partecipante/constants";
 
 function parseBooleanLoose(value: unknown): boolean | null {
   if (typeof value === "boolean") return value;

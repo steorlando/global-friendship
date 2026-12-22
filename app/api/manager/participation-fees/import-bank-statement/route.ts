@@ -58,7 +58,7 @@ async function requireManagerOrAdmin() {
   const { data: profile, error: profileError } = await service
     .from("profili")
     .select("ruolo")
-    .ilike("email", email)
+    .eq("email", email)
     .in("ruolo", ["manager", "admin"])
     .limit(1);
 
@@ -136,7 +136,7 @@ function buildReportWorkbook(fileName: string, rows: ReportRow[]) {
   const summary = [
     ["REPORT IMPORTAZIONE QUOTE DA ESTRATTO CONTO"],
     ["File sorgente", fileName],
-    ["Movimenti Global/Budapest", rows.length],
+    ["Movimenti Global/Madrid", rows.length],
     ["Quote importate", imported],
     ["Già importate", duplicate],
     ["Da verificare manualmente", unmatched],
