@@ -65,6 +65,10 @@ Important:
 - The Google button follows Supabase Auth settings. Configure the self-hosted Google
   provider with the public Supabase /auth/v1/callback as Google's redirect URI,
   and allow https://portal.globalfriendship.eu/auth/callback on Auth.
+- The dedicated Google Cloud project is `global-friendship-518521`. Only openid,
+  userinfo.email and userinfo.profile are needed. Keep client credentials on
+  the dedicated Supabase Auth host. The public portal describes the meeting
+  and links to `/privacy`, which points to the full Global Friendship policy.
 - `/access` routes to an active participant dashboard, an assigned staff dashboard,
   or `/register`. `app/dashboard/layout.tsx` and the registration layout share the
   personal navigation. `lib/auth/roles.ts` defines sections. Active registrations

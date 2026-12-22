@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
@@ -93,6 +94,15 @@ export function Login({ google, tours }: { google: boolean; tours: boolean }) {
           {t("edition.dates")}
         </p>
         <p className="mt-2 text-slate-600">{t("edition.stay")}</p>
+        <p className="mt-6 max-w-md leading-7 text-slate-700">
+          {t("access.portal")}
+        </p>
+        <Link
+          href="/privacy"
+          className="mt-3 inline-block text-sm font-medium text-indigo-700 underline underline-offset-4"
+        >
+          {t("privacy.title")}
+        </Link>
       </section>
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
